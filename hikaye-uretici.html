@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hikaye Üreticisi</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0d;
+    --parchment: #f5f0e8;
+    --aged: #e8dfc8;
+    --gold: #c9a84c;
+    --gold-dim: #a07830;
+    --blood: #8b1a1a;
+    --mist: #4a5568;
+    --ember: #d4622a;
+    --frost: #2d4a6b;
+    --rose: #8b3a52;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: 'Crimson Pro', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(201,168,76,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(139,26,26,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(13,13,13,1) 0%, #080808 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Floating particles */
+  .particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: var(--gold);
+    border-radius: 50%;
+    opacity: 0;
+    animation: drift linear infinite;
+  }
+
+  @keyframes drift {
+    0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10% { opacity: 0.4; }
+    90% { opacity: 0.2; }
+    100% { transform: translateY(-10px) translateX(30px); opacity: 0; }
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .header-ornament {
+    color: var(--gold);
+    font-size: 18px;
+    letter-spacing: 8px;
+    opacity: 0.6;
+    margin-bottom: 12px;
+  }
+
+  .header h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(24px, 5vw, 42px);
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(201,168,76,0.3);
+    line-height: 1.2;
+    letter-spacing: 2px;
+  }
+
+  .header-sub {
+    font-size: 16px;
+    color: var(--mist);
+    font-style: italic;
+    margin-top: 10px;
+    letter-spacing: 1px;
+  }
+
+  /* CARD */
+  .card {
+    background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 2px;
+    padding: 32px;
+    margin-bottom: 24px;
+    position: relative;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .card::before, .card::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: var(--gold);
+    border-style: solid;
+    opacity: 0.5;
+  }
+  .card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .card-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, rgba(201,168,76,0.3), transparent);
+  }
+
+  /* FORM ELEMENTS */
+  .field {
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 2px;
+    color: var(--parchment);
+    font-family: 'Crimson Pro', serif;
+    font-size: 17px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    resize: vertical;
+  }
+
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: rgba(201,168,76,0.6);
+    box-shadow: 0 0 20px rgba(201,168,76,0.08);
+  }
+
+  select option { background: #111; }
+
+  /* GENRE PILLS */
+  .genre-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .genre-pill {
+    padding: 8px 18px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .genre-pill[data-genre="macera"] { color: #e8a020; border-color: rgba(232,160,32,0.3); }
+  .genre-pill[data-genre="korku"] { color: #cc4444; border-color: rgba(204,68,68,0.3); }
+  .genre-pill[data-genre="romantik"] { color: #cc6688; border-color: rgba(204,102,136,0.3); }
+  .genre-pill[data-genre="komedi"] { color: #44cc88; border-color: rgba(68,204,136,0.3); }
+
+  .genre-pill.active[data-genre="macera"] { background: rgba(232,160,32,0.15); border-color: #e8a020; }
+  .genre-pill.active[data-genre="korku"] { background: rgba(204,68,68,0.15); border-color: #cc4444; }
+  .genre-pill.active[data-genre="romantik"] { background: rgba(204,102,136,0.15); border-color: #cc6688; }
+  .genre-pill.active[data-genre="komedi"] { background: rgba(68,204,136,0.15); border-color: #44cc88; }
+
+  /* LANGUAGE TOGGLE */
+  .lang-toggle {
+    display: flex;
+    gap: 0;
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 2px;
+    overflow: hidden;
+    width: fit-content;
+  }
+
+  .lang-btn {
+    padding: 8px 24px;
+    background: transparent;
+    border: none;
+    color: var(--mist);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .lang-btn.active {
+    background: rgba(201,168,76,0.15);
+    color: var(--gold);
+  }
+
+  /* BUTTONS */
+  .btn-primary {
+    width: 100%;
+    padding: 16px 32px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+
+  .btn-primary:hover::before { transform: translateX(0); }
+  .btn-primary:hover { color: var(--ink); }
+  .btn-primary span { position: relative; z-index: 1; }
+
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-primary:disabled::before { display: none; }
+  .btn-primary:disabled:hover { color: var(--gold); }
+
+  .btn-secondary {
+    padding: 10px 20px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--mist);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+
+  .btn-secondary:hover { border-color: rgba(255,255,255,0.3); color: var(--parchment); }
+
+  /* STORY SCREEN */
+  #storyScreen { display: none; }
+
+  .story-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(201,168,76,0.15);
+  }
+
+  .meta-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+  }
+
+  .meta-character { background: rgba(201,168,76,0.1); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+  .meta-genre { background: rgba(255,255,255,0.05); color: var(--mist); border: 1px solid rgba(255,255,255,0.1); }
+
+  /* CHAPTERS */
+  .chapters-container {
+    max-height: 520px;
+    overflow-y: auto;
+    margin-bottom: 24px;
+    padding-right: 8px;
+    scroll-behavior: smooth;
+  }
+
+  .chapters-container::-webkit-scrollbar { width: 4px; }
+  .chapters-container::-webkit-scrollbar-track { background: transparent; }
+  .chapters-container::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 2px; }
+
+  .chapter {
+    margin-bottom: 32px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .chapter-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .chapter-num {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+
+  .chapter-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, rgba(201,168,76,0.3), transparent);
+  }
+
+  .chapter-direction {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--mist);
+    font-style: italic;
+    margin-bottom: 12px;
+    padding-left: 16px;
+    border-left: 2px solid rgba(201,168,76,0.2);
+  }
+
+  .chapter-text {
+    font-size: 18px;
+    line-height: 1.85;
+    color: #ddd5c4;
+    letter-spacing: 0.3px;
+  }
+
+  .chapter-text p { margin-bottom: 14px; }
+  .chapter-text em { color: var(--parchment); font-style: italic; }
+
+  /* TYPING INDICATOR */
+  .typing-indicator {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 0;
+    color: var(--gold);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    opacity: 0.7;
+  }
+
+  .typing-dots span {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: bounce 1.2s ease infinite;
+    margin-right: 3px;
+  }
+
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* INPUT AREA */
+  .direction-area {
+    position: relative;
+  }
+
+  .direction-input {
+    padding-right: 60px !important;
+    min-height: 80px;
+    font-size: 16px !important;
+  }
+
+  .send-btn {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--gold);
+    border-radius: 2px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .send-btn:hover { background: rgba(201,168,76,0.15); }
+
+  /* ACTIONS ROW */
+  .actions-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(201,168,76,0.15);
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--gold);
+    padding: 12px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    border-radius: 2px;
+    transition: transform 0.3s ease;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* FULL STORY MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #0f0f0f;
+    border: 1px solid rgba(201,168,76,0.3);
+    max-width: 700px;
+    width: 100%;
+    max-height: 80vh;
+    border-radius: 2px;
+    display: flex;
+    flex-direction: column;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid rgba(201,168,76,0.15);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-header h3 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 13px;
+    color: var(--gold);
+    letter-spacing: 2px;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--mist);
+    font-size: 20px;
+    cursor: pointer;
+    transition: color 0.2s;
+    line-height: 1;
+  }
+
+  .modal-close:hover { color: var(--parchment); }
+
+  .modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    font-size: 17px;
+    line-height: 1.85;
+    color: #ddd5c4;
+    white-space: pre-wrap;
+  }
+
+  .modal-body::-webkit-scrollbar { width: 4px; }
+  .modal-body::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 2px; }
+
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid rgba(201,168,76,0.15);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* DIVIDER */
+  .ornament-divider {
+    text-align: center;
+    color: var(--gold);
+    opacity: 0.3;
+    font-size: 14px;
+    letter-spacing: 8px;
+    margin: 8px 0 24px;
+  }
+
+  .screen-transition {
+    animation: fadeUp 0.5s ease both;
+  }
+
+  /* CHAR COUNT */
+  .char-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--mist);
+    margin-top: 6px;
+    opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-ornament">✦ ✦ ✦</div>
+    <h1>HİKAYE ÜRETİCİSİ</h1>
+    <div class="header-sub">Söyle — yazayım. Adım adım, bölüm bölüm.</div>
+  </div>
+
+  <!-- SETUP SCREEN -->
+  <div id="setupScreen">
+
+    <!-- LANGUAGE -->
+    <div class="card" style="animation-delay:0.1s">
+      <div class="card-title">Dil / Language</div>
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('tr')" id="langTR">TR</button>
+        <button class="lang-btn" onclick="setLang('en')" id="langEN">EN</button>
+      </div>
+    </div>
+
+    <!-- CHARACTER -->
+    <div class="card" style="animation-delay:0.2s">
+      <div class="card-title">✦ Karakter</div>
+
+      <div class="field">
+        <label>İsim / Name</label>
+        <input type="text" id="charName" placeholder="Kahramanın adı…">
+      </div>
+
+      <div class="field">
+        <label>Geçmiş / Background</label>
+        <textarea id="charBackground" rows="3" placeholder="Nereden geliyor, ne yaşadı, kim bu kişi?"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Kişilik / Personality</label>
+        <textarea id="charPersonality" rows="2" placeholder="Cesur mu, korkak mı, gizemli mi, kaotik mi?"></textarea>
+      </div>
+    </div>
+
+    <!-- GENRE -->
+    <div class="card" style="animation-delay:0.3s">
+      <div class="card-title">✦ Tarz</div>
+      <div class="genre-grid">
+        <div class="genre-pill" data-genre="macera" onclick="toggleGenre(this)">⚔️ Macera / Fantastik</div>
+        <div class="genre-pill" data-genre="korku" onclick="toggleGenre(this)">🩸 Korku / Gerilim</div>
+        <div class="genre-pill" data-genre="romantik" onclick="toggleGenre(this)">🌹 Romantik</div>
+        <div class="genre-pill" data-genre="komedi" onclick="toggleGenre(this)">🎭 Komedi / Absürd</div>
+      </div>
+      <div class="char-hint" style="margin-top:12px">Birden fazla seçebilirsin — karışık tarzlar destekleniyor.</div>
+    </div>
+
+    <!-- SETTING (optional) -->
+    <div class="card" style="animation-delay:0.4s">
+      <div class="card-title">✦ Dünya / Ortam <span style="opacity:0.4;font-size:10px;letter-spacing:1px">(İSTEĞE BAĞLI)</span></div>
+      <textarea id="worldSetting" rows="2" placeholder="Orta çağ krallığı, cyberpunk şehir, büyülü orman, uzay istasyonu, modern İstanbul…"></textarea>
+    </div>
+
+    <button class="btn-primary" onclick="startStory()"><span>✦ HİKAYEYİ BAŞLAT ✦</span></button>
+
+  </div>
+
+  <!-- STORY SCREEN -->
+  <div id="storyScreen" class="screen-transition">
+
+    <div class="card">
+      <div class="story-meta" id="storyMeta"></div>
+
+      <div class="chapters-container" id="chaptersContainer">
+        <!-- chapters will be appended here -->
+      </div>
+
+      <div class="typing-indicator" id="typingIndicator">
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <span>Yazılıyor…</span>
+      </div>
+
+      <div class="direction-area">
+        <textarea
+          class="direction-input"
+          id="directionInput"
+          placeholder="Şimdi ne olsun? Bir yön ver…"
+          onkeydown="handleKey(event)"
+        ></textarea>
+        <button class="send-btn" onclick="addChapter()" title="Gönder">→</button>
+      </div>
+      <div class="char-hint">Enter = yeni satır · Ctrl+Enter = bölüm oluştur</div>
+
+      <div class="actions-row">
+        <button class="btn-secondary" onclick="showFullStory()">📜 Tüm Hikaye</button>
+        <button class="btn-secondary" onclick="copyLastChapter()">📋 Son Bölümü Kopyala</button>
+        <button class="btn-secondary" onclick="resetStory()">↺ Sıfırla</button>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /app -->
+
+<!-- FULL STORY MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✦ TAM HİKAYE</h3>
+      <button class="modal-close" onclick="closeModalDirect()">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="copyFullStory()">📋 Tamamını Kopyala</button>
+      <button class="btn-secondary" onclick="closeModalDirect()">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────
+let lang = 'tr';
+let selectedGenres = [];
+let character = {};
+let worldSetting = '';
+let chapters = []; // { direction, text }
+let isGenerating = false;
+
+// ── PARTICLES ──────────────────────────────────────────
+(function spawnParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (12 + Math.random() * 20) + 's';
+    p.style.animationDelay = (Math.random() * 15) + 's';
+    p.style.opacity = '0';
+    container.appendChild(p);
+  }
+})();
+
+// ── LANGUAGE ───────────────────────────────────────────
+function setLang(l) {
+  lang = l;
+  document.getElementById('langTR').classList.toggle('active', l === 'tr');
+  document.getElementById('langEN').classList.toggle('active', l === 'en');
+}
+
+// ── GENRE ──────────────────────────────────────────────
+function toggleGenre(el) {
+  const g = el.dataset.genre;
+  const idx = selectedGenres.indexOf(g);
+  if (idx === -1) selectedGenres.push(g);
+  else selectedGenres.splice(idx, 1);
+  el.classList.toggle('active');
+}
+
+// ── START ──────────────────────────────────────────────
+function startStory() {
+  const name = document.getElementById('charName').value.trim();
+  if (!name) { showToast('Karakter adı gerekli!'); return; }
+  if (selectedGenres.length === 0) { showToast('En az bir tarz seç!'); return; }
+
+  character = {
+    name,
+    background: document.getElementById('charBackground').value.trim(),
+    personality: document.getElementById('charPersonality').value.trim(),
+  };
+  worldSetting = document.getElementById('worldSetting').value.trim();
+
+  document.getElementById('setupScreen').style.display = 'none';
+  const ss = document.getElementById('storyScreen');
+  ss.style.display = 'block';
+
+  // Meta tags
+  const genreLabels = { macera: '⚔️ Macera', korku: '🩸 Korku', romantik: '🌹 Romantik', komedi: '🎭 Komedi' };
+  const meta = document.getElementById('storyMeta');
+  meta.innerHTML = `
+    <span class="meta-tag meta-character">👤 ${character.name}</span>
+    ${selectedGenres.map(g => `<span class="meta-tag meta-genre">${genreLabels[g]}</span>`).join('')}
+    ${lang === 'tr' ? '<span class="meta-tag meta-genre">🇹🇷 Türkçe</span>' : '<span class="meta-tag meta-genre">🇬🇧 English</span>'}
+  `;
+
+  // Opening chapter (auto-generated with no direction)
+  generateChapter(lang === 'tr'
+    ? 'Hikaye başlıyor. Karakteri ve dünyayı güçlü bir açılış sahnesiyle tanıt.'
+    : 'The story begins. Introduce the character and world with a powerful opening scene.',
+    true
+  );
+}
+
+// ── KEY HANDLER ───────────────────────────────────────
+function handleKey(e) {
+  if (e.ctrlKey && e.key === 'Enter') {
+    e.preventDefault();
+    addChapter();
+  }
+}
+
+// ── ADD CHAPTER ───────────────────────────────────────
+function addChapter() {
+  const input = document.getElementById('directionInput');
+  const direction = input.value.trim();
+  if (!direction) { showToast(lang === 'tr' ? 'Bir yön gir!' : 'Enter a direction!'); return; }
+  input.value = '';
+  generateChapter(direction, false);
+}
+
+// ── GENERATE ──────────────────────────────────────────
+async function generateChapter(direction, isOpening) {
+  if (isGenerating) return;
+  isGenerating = true;
+
+  const input = document.getElementById('directionInput');
+  input.disabled = true;
+  document.getElementById('typingIndicator').style.display = 'flex';
+
+  const genreDescriptions = {
+    macera: lang === 'tr' ? 'macera ve fantastik öğeler' : 'adventure and fantasy elements',
+    korku: lang === 'tr' ? 'korku ve gerilim atmosferi' : 'horror and thriller atmosphere',
+    romantik: lang === 'tr' ? 'romantik duygusallık' : 'romantic emotionality',
+    komedi: lang === 'tr' ? 'komedi ve absürd mizah' : 'comedy and absurd humor',
+  };
+  const genreStr = selectedGenres.map(g => genreDescriptions[g]).join(', ');
+
+  const storyHistory = chapters.map((c, i) =>
+    `--- BÖLÜM ${i + 1} ---\n${c.text}`
+  ).join('\n\n');
+
+  const systemPrompt = lang === 'tr'
+    ? `Sen bir edebi hikaye yazarısın. Türkçe yazıyorsun.
+
+KARAKTER:
+- İsim: ${character.name}
+- Geçmiş: ${character.background || 'Belirsiz'}
+- Kişilik: ${character.personality || 'Belirsiz'}
+${worldSetting ? `DÜNYA/ORTAM: ${worldSetting}` : ''}
+
+TARZ: ${genreStr}
+
+KURALLAR:
+- Her bölümü sinemaya dönüştür: güçlü betimlemeler, iç monologlar, diyaloglar kullan
+- Bir önceki bölümden kopma, sürekliliği koru
+- Karakterin sesini ve kişiliğini yansıt
+- Uzun yaz, sınırın yok — sahneyi tam işle
+- Sadece bölüm metnini yaz, başlık veya açıklama ekleme
+- Güçlü, edebi bir dil kullan`
+    : `You are a literary story writer. Write in English.
+
+CHARACTER:
+- Name: ${character.name}
+- Background: ${character.background || 'Unknown'}
+- Personality: ${character.personality || 'Unknown'}
+${worldSetting ? `WORLD/SETTING: ${worldSetting}` : ''}
+
+STYLE: ${genreStr}
+
+RULES:
+- Make each chapter cinematic: vivid descriptions, inner monologues, dialogues
+- Maintain continuity from previous chapters, never break the flow
+- Reflect the character's voice and personality
+- Write long, no limit — fully develop the scene
+- Write only the chapter text, no titles or labels
+- Use powerful, literary language`;
+
+  const userPrompt = isOpening
+    ? (lang === 'tr' ? direction : direction)
+    : (lang === 'tr'
+        ? `Önceki hikaye:\n${storyHistory}\n\n---\nŞimdi şu yönde devam et: ${direction}`
+        : `Previous story:\n${storyHistory}\n\n---\nNow continue in this direction: ${direction}`);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.[0]?.text || (lang === 'tr' ? 'Bir hata oluştu.' : 'An error occurred.');
+
+    // Save chapter
+    chapters.push({ direction: isOpening ? '' : direction, text });
+
+    // Render chapter
+    renderChapter(chapters.length, isOpening ? '' : direction, text);
+
+  } catch (err) {
+    console.error(err);
+    showToast(lang === 'tr' ? 'Bağlantı hatası.' : 'Connection error.');
+  }
+
+  document.getElementById('typingIndicator').style.display = 'none';
+  input.disabled = false;
+  input.focus();
+  isGenerating = false;
+}
+
+// ── RENDER CHAPTER ────────────────────────────────────
+function renderChapter(num, direction, text) {
+  const container = document.getElementById('chaptersContainer');
+
+  const chapterEl = document.createElement('div');
+  chapterEl.className = 'chapter';
+
+  const paragraphs = text.split(/\n+/).filter(p => p.trim()).map(p => `<p>${p}</p>`).join('');
+
+  chapterEl.innerHTML = `
+    <div class="chapter-header">
+      <div class="chapter-num">BÖLÜM ${num}</div>
+      <div class="chapter-line"></div>
+    </div>
+    ${direction ? `<div class="chapter-direction">→ ${direction}</div>` : ''}
+    <div class="chapter-text">${paragraphs}</div>
+  `;
+
+  container.appendChild(chapterEl);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── FULL STORY ────────────────────────────────────────
+function showFullStory() {
+  if (chapters.length === 0) { showToast('Henüz bölüm yok!'); return; }
+  const full = chapters.map((c, i) =>
+    `── BÖLÜM ${i + 1} ──\n\n${c.text}`
+  ).join('\n\n\n');
+  document.getElementById('modalBody').textContent = full;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function copyFullStory() {
+  const text = document.getElementById('modalBody').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Kopyalandı!'));
+}
+
+// ── COPY LAST ─────────────────────────────────────────
+function copyLastChapter() {
+  if (chapters.length === 0) { showToast('Henüz bölüm yok!'); return; }
+  const last = chapters[chapters.length - 1].text;
+  navigator.clipboard.writeText(last).then(() => showToast('Son bölüm kopyalandı!'));
+}
+
+// ── RESET ─────────────────────────────────────────────
+function resetStory() {
+  if (!confirm('Hikaye sıfırlansın mı?')) return;
+  chapters = [];
+  document.getElementById('chaptersContainer').innerHTML = '';
+  document.getElementById('storyScreen').style.display = 'none';
+  document.getElementById('setupScreen').style.display = 'block';
+  selectedGenres = [];
+  document.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('charName').value = '';
+  document.getElementById('charBackground').value = '';
+  document.getElementById('charPersonality').value = '';
+  document.getElementById('worldSetting').value = '';
+}
+
+// ── TOAST ─────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
